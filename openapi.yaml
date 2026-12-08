@@ -24,7 +24,9 @@ security:
 
 tags:
   - name: Account
+    description: The connected user and the server's name.
   - name: Bookmarks
+    description: Save, look up and delete bookmarks.
   - name: OAuth
     description: Token and revocation endpoints. The browser-only authorization endpoint is described in CONTRACT.md §2.
 
@@ -189,7 +191,7 @@ paths:
         - name: id
           in: path
           required: true
-          description: The bookmark's `id`.
+          description: The bookmark's `id`, percent-encoded by the client.
           schema:
             type: string
             minLength: 1
@@ -314,7 +316,7 @@ paths:
               example:
                 error: invalid_request
         "401":
-          description: The client is unknown (`invalid_client`), or the token was issued to another client (`unauthorized_client`).
+          description: The client is unknown (`invalid_client`), or the token was issued to another client (`unauthorized_client`). Servers answer these with `401` or `403`.
           content:
             application/json:
               schema:
@@ -322,7 +324,7 @@ paths:
               example:
                 error: invalid_client
         "403":
-          description: The client is unknown, or the token was issued to another client (`unauthorized_client`). Pockettt answers this way, through Doorkeeper.
+          description: The same refusals as `401`. Pockettt, through Doorkeeper, answers with `403`.
           content:
             application/json:
               schema:
@@ -370,6 +372,12 @@ components:
             detail: The access token expired
     InsufficientScope:
       description: The token lacks the `bookmarks` scope.
+      headers:
+        WWW-Authenticate:
+          required: true
+          schema:
+            type: string
+          example: Bearer error="insufficient_scope", scope="bookmarks"
       content:
         application/problem+json:
           schema:
@@ -436,32 +444,30 @@ components:
     PageDetails:
       type: object
       description: |
-        What the extension read from the page. Every field is optional. Clients
-        omit what they didn't find and keep within these lengths. Servers drop
-        or truncate anything invalid and never fail a save over `page`; they
-        treat `null` and `""` as absent (CONTRACT.md §4).
+        What the extension read from the page. Every field is optional, and
+        clients omit what they didn't find. Each field lists the most
+        characters a client sends. Servers accept any length and `null`: they
+        truncate or drop anything invalid, treat `null` and `""` as absent,
+        and never fail a save over `page` (CONTRACT.md §4).
       properties:
         title:
-          type: string
-          maxLength: 1000
+          type: [string, "null"]
+          description: Clients send at most 1,000 characters.
         description:
-          type: string
-          maxLength: 5000
+          type: [string, "null"]
+          description: Clients send at most 5,000 characters.
         image_url:
-          type: string
-          maxLength: 2048
-          description: An absolute http(s) URL.
+          type: [string, "null"]
+          description: An absolute http(s) URL. Clients send at most 2,048 characters.
         favicon_url:
-          type: string
-          maxLength: 2048
-          description: An absolute http(s) URL.
+          type: [string, "null"]
+          description: An absolute http(s) URL. Clients send at most 2,048 characters.
         author:
-          type: string
-          maxLength: 500
+          type: [string, "null"]
+          description: Clients send at most 500 characters.
         published_at:
-          type: string
-          maxLength: 64
-          description: An ISO 8601 date or date-time, as the page gives it, such as `2026-12-01` or `2026-12-01T09:30:00Z`.
+          type: [string, "null"]
+          description: An ISO 8601 date or date-time, as the page gives it, such as `2026-12-01` or `2026-12-01T09:30:00Z`. Clients send at most 64 characters.
 
     Bookmark:
       type: object

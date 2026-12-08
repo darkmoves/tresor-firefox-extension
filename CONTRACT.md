@@ -109,7 +109,7 @@ API errors are `application/problem+json` (RFC 9457) with `type`, `title`, `stat
 |---|---|---|
 | 400 | `bad_request` | The body isn't JSON, or a required field or parameter is missing or the wrong type |
 | 401 | `unauthorized` | The access token is missing, expired or revoked. Also sends `WWW-Authenticate: Bearer` |
-| 403 | `insufficient_scope` | The token lacks the `bookmarks` scope |
+| 403 | `insufficient_scope` | The token lacks the `bookmarks` scope. Also sends `WWW-Authenticate: Bearer error="insufficient_scope"` |
 | 404 | `not_found` | No such bookmark for this user, including another user's bookmark |
 | 422 | `invalid_url` | The URL can't be saved (§4) |
 | 429 | `rate_limited` | Too many requests. Also sends `Retry-After` in seconds |
@@ -143,6 +143,7 @@ Rate limits are the server's choice. Pockettt allows 30 saves and 300 lookups pe
 `page` holds what the extension read from the page: `title`, `description`, `image_url`, `favicon_url`, `author` and `published_at`. Every field is optional.
 
 - They're hints. An invalid or oversized field is dropped or truncated, and never fails the save. `null` and `""` count as absent.
+- The extension keeps each field within the length `openapi.yaml` gives for it, counted in characters (Unicode code points). Servers must still accept longer values and `null`.
 - They're untrusted, because they come from whatever page the user is on. Servers clean them the same way as metadata they fetch, and accept only absolute http(s) URLs for `image_url` and `favicon_url`. A server that fetches those URLs must use the same protections as its own page fetch.
 - For a new bookmark, provided fields win over anything the server fetches. The server may fetch the page for the fields still missing.
 - For an existing bookmark, provided fields fill only blank fields, plus a title the server made from the URL. They never replace a value the user edited.
@@ -156,7 +157,7 @@ Rate limits are the server's choice. Pockettt allows 30 saves and 300 lookups pe
 
 ## 6. Deleting: `DELETE /api/v1/bookmarks/{id}`
 
-Success is `204`. An unknown ID, one already deleted, or another user's bookmark gets `404 not_found`. The extension uses this only for Undo, right after a `201`.
+The client percent-encodes `{id}`, since IDs are opaque strings. Success is `204`. An unknown ID, one already deleted, or another user's bookmark gets `404 not_found`. The extension uses this only for Undo, right after a `201`.
 
 ## 7. Account: `GET /api/v1/me`
 
