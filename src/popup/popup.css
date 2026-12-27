@@ -1,0 +1,39 @@
+main {
+  width: 300px;
+  padding: 12px 16px;
+}
+
+p {
+  margin: 0 0 6px;
+}
+
+.status {
+  font-weight: 600;
+}
+
+.status.saved {
+  color: var(--success);
+}
+
+.title {
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.actions:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+#open-app {
+  margin-left: auto;
+}

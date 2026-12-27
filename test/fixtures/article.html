@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+  <head>
+    <base href="https://news.example.com/2026/12/story/" />
+    <title>Fallback title | News</title>
+    <meta property="og:title" content="  The   real headline  " />
+    <meta name="twitter:title" content="Twitter headline" />
+    <meta name="description" content="Meta description" />
+    <meta property="og:description" content="OG description" />
+    <meta property="og:image" content="../images/lead.jpg" />
+    <meta property="article:published_time" content="2026-12-01T09:30:00Z" />
+    <meta property="article:author" content="https://news.example.com/people/ada" />
+    <link rel="icon" href="/favicon-16.png" sizes="16x16" />
+    <link rel="icon" href="/favicon-192.png" sizes="192x192" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          { "@type": "WebSite", "name": "News" },
+          {
+            "@type": ["NewsArticle"],
+            "author": [{ "@type": "Person", "name": "Ada Lovelace" }, { "@type": "Person", "name": "Charles Babbage" }],
+            "datePublished": "2026-11-30"
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body><h1>The real headline</h1></body>
+</html>

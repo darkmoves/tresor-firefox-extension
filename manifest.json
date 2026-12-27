@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Stash",
+  "version": "0.1.0",
+  "description": "Save pages to your read-later server.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "{fa8ce754-504d-4e23-9f1a-d3c736225458}",
+      "strict_min_version": "128.0"
+    }
+  },
+  "icons": {
+    "48": "icons/icon.svg",
+    "96": "icons/icon.svg"
+  },
+  "action": {
+    "default_title": "Save to read later",
+    "default_popup": "popup/popup.html",
+    "default_icon": "icons/icon.svg"
+  },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  },
+  "permissions": ["storage", "activeTab", "scripting", "identity"],
+  "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"]
+}

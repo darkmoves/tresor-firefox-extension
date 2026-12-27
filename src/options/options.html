@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Stash settings</title>
+    <link rel="stylesheet" href="../shared.css" />
+    <link rel="stylesheet" href="options.css" />
+    <script type="module" src="options.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Your read-later server</h1>
+
+      <form id="connect-form" hidden>
+        <label for="address">Server address</label>
+        <div class="row">
+          <input id="address" type="text" placeholder="read.example.com" autocomplete="url" spellcheck="false" required />
+          <button id="connect" class="primary" type="submit">Connect</button>
+        </div>
+        <p class="muted">You'll sign in on your server's own page. Stash never sees your password.</p>
+      </form>
+
+      <section id="connected" hidden>
+        <p id="connected-as"></p>
+        <p id="connected-server" class="muted"></p>
+        <div class="row">
+          <button id="disconnect" type="button">Disconnect</button>
+          <a id="open-app" href="#" target="_blank" rel="noopener" hidden></a>
+        </div>
+      </section>
+
+      <p id="message" role="status" hidden></p>
+    </main>
+  </body>
+</html>

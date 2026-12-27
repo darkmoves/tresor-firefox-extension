@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .tool-versions
+          cache: npm
+
+      - run: npm ci
+
+      - name: API types match openapi.yaml
+        run: npm run types && git diff --exit-code src/lib/api-types.ts
+
+      - run: npm run typecheck
+
+      - run: npm test
+
+      - name: Lint the extension
+        run: npm run lint
+
+      - name: Lint the spec
+        run: npm run lint:spec

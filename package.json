@@ -1,0 +1,34 @@
+{
+  "name": "pockettt-firefox-extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26.14.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "dev": "node scripts/build.ts --watch --run",
+    "types": "openapi-typescript openapi.yaml --output src/lib/api-types.ts",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "lint": "npm run build && web-ext lint --source-dir dist",
+    "lint:spec": "redocly lint openapi.yaml"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
+  },
+  "devDependencies": {
+    "@redocly/cli": "2.99.0",
+    "@types/firefox-webext-browser": "143.0.1",
+    "@types/jsdom": "30.0.0",
+    "@types/node": "26.6.12",
+    "esbuild": "0.28.2",
+    "jsdom": "31.3.0",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2",
+    "web-ext": "10.10.0",
+    "yaml": "2.9.1"
+  }
+}

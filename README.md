@@ -13,8 +13,30 @@ Servers keep a copy of `openapi.yaml` and test against it. Pockettt keeps its co
 
 ## Status
 
-Only the contract exists so far. The extension code comes next.
+The extension connects to a server, saves the current page with its details, and can undo a new save. The saved-page icon, right-click "Save link" and the conformance checker come next.
 
 ## Development
 
-Node.js is pinned in `.tool-versions` (asdf).
+Node.js is pinned in `.tool-versions` (asdf). Install with `npm install`.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Rebuilds on every change and runs the extension in a fresh Firefox profile, opened at `http://localhost:3000`. Pass `web-ext run` options after `--`, such as `npm run dev -- --firefox-profile=dev --profile-create-if-missing --keep-profile-changes` to keep your sign-in between runs. |
+| `npm run build` | Builds the extension into `dist/`. |
+| `npm test` | Runs the tests (vitest). |
+| `npm run typecheck` | Checks types, including the API types generated from `openapi.yaml`. |
+| `npm run types` | Regenerates `src/lib/api-types.ts` after `openapi.yaml` changes. CI fails if it's out of date. |
+| `npm run lint` | Builds, then runs `web-ext lint`. |
+| `npm run lint:spec` | Lints `openapi.yaml` with Redocly. |
+
+To try it against Pockettt, run `bin/dev` in `pockettt_rails`, then `npm run dev` here. Open the extension's settings, connect to `http://localhost:3000` and approve it.
+
+Debugging: `about:debugging` → This Firefox → Inspect shows the extension's console. To inspect the popup, turn on "Disable Popup Auto-Hide" in that window's menu. `about:addons` → Permissions resets the server permission.
+
+### Layout
+
+- `src/lib/`: server address rules, PKCE, sign-in and token refresh (`auth.ts`), the API client (`api.ts`) and the stored connection.
+- `src/popup/`: the toolbar popup, which saves the current page as soon as it opens.
+- `src/options/`: the settings page, to connect and disconnect.
+- `src/page/extract-details.ts`: reads the page's title, description, image, favicon, author and date. It runs inside the page.
+- `test/`: vitest tests. API client tests answer with the examples in `openapi.yaml`.
