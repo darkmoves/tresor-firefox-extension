@@ -59,8 +59,9 @@ GET {server}/oauth/authorize?response_type=code&client_id=…&redirect_uri=…
 - The window shares the browser's cookies, so a user already signed in to the server goes straight to approval. Otherwise the server shows its own sign-in first, then the approval page.
 - On approval, the server redirects to `redirect_uri` with `code` and `state`. The code works once and should expire within 10 minutes.
 - If the user declines, the server redirects with `error=access_denied` and `state`.
-- Other errors redirect with the codes in RFC 6749 §4.1.2.1. The exception: for an unknown `client_id` or a `redirect_uri` that doesn't match, the server shows an error page and must not redirect.
-- Servers must require PKCE with `S256` for both clients, and refuse `plain`.
+- Other errors redirect with `error` and `state`. `error` is usually one of the codes in RFC 6749 §4.1.2.1, but servers may use others: Doorkeeper, for example, refuses `plain` PKCE with `invalid_code_challenge_method`. Clients treat any `error` other than `access_denied` as a failed sign-in.
+- An unknown `client_id`, or a `redirect_uri` that doesn't match, is the exception: the server shows an error page and must not redirect.
+- Servers must require PKCE with `S256` for both clients, and refuse `plain`: no code is issued.
 - Servers may skip the approval page for a client the user has already approved.
 
 ### Token requests
