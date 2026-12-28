@@ -172,4 +172,4 @@ Returns the user's `display_name` (for "Connected as …") and the server's `nam
 
 ## 9. Checking a server
 
-The conformance checker in this repo (to be built) runs this contract against a live server. Point it at a test account. It signs in as `read-later-conformance`, saves, looks up and deletes a unique test URL on `example.com`, and reports a pass or fail for each rule.
+The conformance checker in this repo, `npm run conformance -- <server>`, runs this contract against a live server. Point it at a test account. It signs in as `read-later-conformance`, saves, looks up and deletes a unique test URL on `example.com`, and reports a pass or fail for each rule.

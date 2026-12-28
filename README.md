@@ -13,7 +13,7 @@ Servers keep a copy of `openapi.yaml` and test against it. Pockettt keeps its co
 
 ## Status
 
-The extension connects to a server and saves the current page with its details, from the toolbar button or Alt+Shift+S, with Undo for a new save. Its icon shows ✓ on pages you've saved, and right-clicking a link saves it without opening it. The conformance checker comes next.
+The extension connects to a server and saves the current page with its details, from the toolbar button or Alt+Shift+S, with Undo for a new save. Its icon shows ✓ on pages you've saved, and right-clicking a link saves it without opening it. The conformance checker checks a live server against the contract.
 
 ## Development
 
@@ -28,10 +28,19 @@ Node.js is pinned in `.tool-versions` (asdf). Install with `npm install`.
 | `npm run types` | Regenerates `src/lib/api-types.ts` after `openapi.yaml` changes. CI fails if it's out of date. |
 | `npm run lint` | Builds, then runs `web-ext lint`. |
 | `npm run lint:spec` | Lints `openapi.yaml` with Redocly. |
+| `npm run conformance -- <server>` | Checks a live server against the contract. See below. |
 
 To try it against Pockettt, run `bin/dev` in `pockettt_rails`, then `npm run dev` here. Open the extension's settings, connect to `http://localhost:3000` and approve it.
 
 Debugging: `about:debugging` → This Firefox → Inspect shows the extension's console, including the background script's. To inspect the popup, turn on "Disable Popup Auto-Hide" in that window's menu. `about:addons` → Permissions resets the server permission.
+
+### Checking a server
+
+`npm run conformance -- http://localhost:3000` checks a server against the contract. Use a test account: it saves and deletes bookmarks under `https://example.com/read-later-conformance/`, and revokes the tokens it used.
+
+- It opens your browser at the server's approval page, signed in as the `read-later-conformance` client, and catches the redirect on `http://127.0.0.1:<port>/callback`.
+- Then it runs each rule from `CONTRACT.md` in order and checks every response against `openapi.yaml`. It prints ✓, ✗ with the reason, or – when a rule couldn't run, and exits with 1 if any rule failed.
+- To skip the browser, such as in CI, set `CONFORMANCE_ACCESS_TOKEN` and optionally `CONFORMANCE_REFRESH_TOKEN` to tokens issued to `read-later-conformance`. The sign-in checks are then skipped.
 
 ### Layout
 
@@ -40,4 +49,5 @@ Debugging: `about:debugging` → This Firefox → Inspect shows the extension's 
 - `src/popup/`: the toolbar popup, which saves the current page as soon as it opens.
 - `src/options/`: the settings page, to connect and disconnect.
 - `src/page/extract-details.ts`: reads the page's title, description, image, favicon, author and date. It runs inside the page.
+- `scripts/conformance/`: the conformance checker: browser sign-in, the checks, and validation against `openapi.yaml`.
 - `test/`: vitest tests. API client tests answer with the examples in `openapi.yaml`.

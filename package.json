@@ -13,7 +13,8 @@
     "typecheck": "tsc",
     "test": "vitest run",
     "lint": "npm run build && web-ext lint --source-dir dist",
-    "lint:spec": "redocly lint openapi.yaml"
+    "lint:spec": "redocly lint openapi.yaml",
+    "conformance": "node scripts/conformance.ts"
   },
   "dependencies": {
     "openapi-fetch": "0.17.0"
@@ -23,6 +24,8 @@
     "@types/firefox-webext-browser": "143.0.1",
     "@types/jsdom": "30.0.0",
     "@types/node": "26.6.12",
+    "ajv": "8.21.0",
+    "ajv-formats": "3.0.1",
     "esbuild": "0.28.2",
     "jsdom": "31.3.0",
     "openapi-typescript": "7.13.0",
