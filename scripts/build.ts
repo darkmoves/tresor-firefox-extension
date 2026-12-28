@@ -35,22 +35,30 @@ const copyPlugin: esbuild.Plugin = {
 
 rmSync("dist", { recursive: true, force: true });
 
-const context = await esbuild.context({
-  entryPoints: {
-    "popup/popup": "src/popup/popup.ts",
-    "options/options": "src/options/options.ts",
-  },
+const shared = {
   outdir: "dist",
   bundle: true,
-  format: "esm",
   target: "firefox128",
   sourcemap: watch ? "inline" : false,
   logLevel: "info",
-  plugins: [copyPlugin],
-});
+} satisfies esbuild.BuildOptions;
+
+const contexts = [
+  await esbuild.context({
+    ...shared,
+    entryPoints: {
+      "popup/popup": "src/popup/popup.ts",
+      "options/options": "src/options/options.ts",
+    },
+    format: "esm",
+    plugins: [copyPlugin],
+  }),
+  // The background script loads as a classic script, not a module.
+  await esbuild.context({ ...shared, entryPoints: { background: "src/background.ts" }, format: "iife" }),
+];
 
 if (watch) {
-  await context.watch();
+  await Promise.all(contexts.map((context) => context.watch()));
   if (run) {
     const webExt = spawn(
       "node_modules/.bin/web-ext",
@@ -58,11 +66,11 @@ if (watch) {
       { stdio: "inherit" },
     );
     webExt.on("exit", async (code) => {
-      await context.dispose();
+      await Promise.all(contexts.map((context) => context.dispose()));
       process.exit(code ?? 0);
     });
   }
 } else {
-  await context.rebuild();
-  await context.dispose();
+  await Promise.all(contexts.map((context) => context.rebuild()));
+  await Promise.all(contexts.map((context) => context.dispose()));
 }

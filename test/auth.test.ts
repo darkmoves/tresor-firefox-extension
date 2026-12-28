@@ -107,7 +107,12 @@ describe("connect", () => {
     );
     mockFetch(() => json({ access_token: "forever", token_type: "bearer" }));
     await connect(server);
-    expect(await getConnection()).toEqual({ server: SERVER, permission: server.permission, accessToken: "forever" });
+    expect(await getConnection()).toEqual({
+      server: SERVER,
+      permission: server.permission,
+      accessToken: "forever",
+      connectedAt: expect.any(Number),
+    });
   });
 });
 

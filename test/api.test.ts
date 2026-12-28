@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ApiError, deleteBookmark, loadAccount, saveBookmark } from "../src/lib/api.ts";
+import { ApiError, deleteBookmark, findBookmark, loadAccount, saveBookmark } from "../src/lib/api.ts";
 import { NotConnectedError } from "../src/lib/auth.ts";
 import { getConnection } from "../src/lib/connection.ts";
 import { connected, example, json, mockFetch, SERVER } from "./support/server.ts";
@@ -40,6 +40,22 @@ describe("the API client, against the spec's examples", () => {
 
     expect(created).toBe(false);
     expect(await requests[0]!.json()).toEqual({ url: "https://example.com/a" });
+  });
+
+  it("looks up a URL, percent-encoded as a query value", async () => {
+    await connected();
+    const requests = mockFetch(() => example(BOOKMARKS, "get", 200, "saved"));
+
+    const bookmark = await findBookmark("https://example.com/a?utm_source=x&b=1");
+
+    expect(bookmark?.id).toBe("42");
+    expect(requests[0]!.url).toBe(`${SERVER}${BOOKMARKS}?url=https%3A%2F%2Fexample.com%2Fa%3Futm_source%3Dx%26b%3D1`);
+  });
+
+  it("finds nothing for a URL that isn't saved", async () => {
+    await connected();
+    mockFetch(() => example(BOOKMARKS, "get", 200, "notSaved"));
+    expect(await findBookmark("https://example.com/b")).toBeUndefined();
   });
 
   it("percent-encodes the bookmark ID when deleting", async () => {

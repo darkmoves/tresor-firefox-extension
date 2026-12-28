@@ -31,3 +31,13 @@ export function usableFaviconUrl(favIconUrl: string | undefined): string | undef
     return undefined;
   }
 }
+
+/**
+ * The URL without its #fragment. Browsers never send fragments to servers, and
+ * some sites keep secrets in them, so lookups and the cache leave them out.
+ */
+export function withoutFragment(url: string): string {
+  const parsed = new URL(url);
+  parsed.hash = "";
+  return parsed.href;
+}

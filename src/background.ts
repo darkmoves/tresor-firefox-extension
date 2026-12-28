@@ -1,0 +1,34 @@
+// The background script. Firefox starts it for the events below and unloads
+// it when idle, so listeners are added at the top level and state lives in
+// storage, not in variables.
+import { ext } from "./lib/browser.ts";
+import { showSaved } from "./lib/icon.ts";
+import { CONNECT_NOTIFICATION, createMenu, SAVE_LINK_MENU, saveLink } from "./lib/save-link.ts";
+import { checkTab } from "./lib/saved-check.ts";
+
+// The saved check: clear the ✓ as a page starts loading, and check it once it
+// has loaded. A single-page app changes its URL without loading, so check
+// then too.
+ext.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (changeInfo.status === "loading") void showSaved(tabId, false);
+  else if (changeInfo.status === "complete" || (changeInfo.url && tab.status === "complete")) {
+    void checkTab(tabId, tab.url);
+  }
+});
+
+// Switching tabs refreshes a check that's gone stale, or one from before Connect.
+ext.tabs.onActivated.addListener(async ({ tabId }) => {
+  const tab = await ext.tabs.get(tabId).catch(() => undefined);
+  if (tab?.status === "complete") await checkTab(tabId, tab.url);
+});
+
+// Right-click "Save link".
+ext.runtime.onInstalled.addListener(() => void createMenu());
+
+ext.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === SAVE_LINK_MENU) void saveLink(info.linkUrl, tab?.id);
+});
+
+ext.notifications.onClicked.addListener((notificationId) => {
+  if (notificationId === CONNECT_NOTIFICATION) void ext.runtime.openOptionsPage();
+});

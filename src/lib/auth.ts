@@ -119,7 +119,7 @@ export async function connect(server: Server): Promise<Connection> {
     client_id: CLIENT_ID,
     code_verifier: verifier,
   });
-  const connection = withTokens({ server: server.url, permission: server.permission }, tokens);
+  const connection = withTokens({ server: server.url, permission: server.permission, connectedAt: Date.now() }, tokens);
   await saveConnection(connection);
   return connection;
 }

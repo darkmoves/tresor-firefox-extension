@@ -96,6 +96,22 @@ export async function loadAccount(): Promise<Account> {
   return account;
 }
 
+/** The bookmark saved for `url`, or undefined if it isn't saved. */
+export async function findBookmark(url: string): Promise<Bookmark | undefined> {
+  const { api, server } = await client();
+  const { data, error, response } = await attempt(server, () =>
+    api.GET("/api/v1/bookmarks", { params: { query: { url } } }),
+  );
+  if (!data) throw apiError(response, error);
+  return data.bookmarks[0];
+}
+
+/** A message to show for an error from this client. */
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError || error instanceof NotConnectedError) return error.message;
+  return "Something went wrong. Try again.";
+}
+
 export async function saveBookmark(url: string, page?: PageDetails): Promise<{ bookmark: Bookmark; created: boolean }> {
   const { api, server } = await client();
   const body = page && Object.keys(page).length > 0 ? { url, page } : { url };

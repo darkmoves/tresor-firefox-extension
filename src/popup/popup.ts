@@ -1,9 +1,10 @@
 // The toolbar popup: saves the current page as soon as it opens.
-import { ApiError, type Bookmark, deleteBookmark, type PageDetails, saveBookmark } from "../lib/api.ts";
+import { type Bookmark, deleteBookmark, errorMessage, type PageDetails, saveBookmark } from "../lib/api.ts";
 import { NotConnectedError } from "../lib/auth.ts";
 import { ext } from "../lib/browser.ts";
 import { getConnection } from "../lib/connection.ts";
 import { isReaderView, saveableUrl, usableFaviconUrl } from "../lib/page-url.ts";
+import { rememberSaved } from "../lib/saved-cache.ts";
 import { extractPageDetails } from "../page/extract-details.ts";
 
 function element<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -80,11 +81,12 @@ function showBookmark(bookmark: Bookmark, page: PageDetails): View["bookmark"] {
   return { title: bookmark.title ?? page.title ?? bookmark.url, site: bookmark.domain };
 }
 
-async function undo(bookmark: Bookmark, page: PageDetails): Promise<void> {
+async function undo(tab: browser.tabs.Tab, url: string, bookmark: Bookmark, page: PageDetails): Promise<void> {
   ui.undo.disabled = true;
   ui.status.textContent = "Removing…";
   try {
     await deleteBookmark(bookmark.id);
+    await rememberSaved(url, false, tab.id);
     render({ status: "Removed", openApp: await openAppLink() });
   } catch (error) {
     render({
@@ -99,16 +101,12 @@ async function undo(bookmark: Bookmark, page: PageDetails): Promise<void> {
   }
 }
 
-function errorMessage(error: unknown): string {
-  if (error instanceof ApiError || error instanceof NotConnectedError) return error.message;
-  return "Something went wrong. Try again.";
-}
-
 async function save(tab: browser.tabs.Tab, url: string): Promise<void> {
   render({ status: "Saving…" });
   const page = await readPage(tab);
   try {
     const { bookmark, created } = await saveBookmark(url, page);
+    await rememberSaved(url, true, tab.id);
     render({
       status: created ? "Saved ✓" : "Already saved",
       saved: true,
@@ -116,7 +114,7 @@ async function save(tab: browser.tabs.Tab, url: string): Promise<void> {
       undo: created,
       openApp: await openAppLink(),
     });
-    ui.undo.onclick = () => void undo(bookmark, page);
+    ui.undo.onclick = () => void undo(tab, url, bookmark, page);
   } catch (error) {
     if (error instanceof NotConnectedError) {
       render({ status: "Not connected", message: { text: error.message }, connect: true });

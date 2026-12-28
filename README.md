@@ -13,7 +13,7 @@ Servers keep a copy of `openapi.yaml` and test against it. Pockettt keeps its co
 
 ## Status
 
-The extension connects to a server, saves the current page with its details, and can undo a new save. The saved-page icon, right-click "Save link" and the conformance checker come next.
+The extension connects to a server and saves the current page with its details, from the toolbar button or Alt+Shift+S, with Undo for a new save. Its icon shows ✓ on pages you've saved, and right-clicking a link saves it without opening it. The conformance checker comes next.
 
 ## Development
 
@@ -31,11 +31,12 @@ Node.js is pinned in `.tool-versions` (asdf). Install with `npm install`.
 
 To try it against Pockettt, run `bin/dev` in `pockettt_rails`, then `npm run dev` here. Open the extension's settings, connect to `http://localhost:3000` and approve it.
 
-Debugging: `about:debugging` → This Firefox → Inspect shows the extension's console. To inspect the popup, turn on "Disable Popup Auto-Hide" in that window's menu. `about:addons` → Permissions resets the server permission.
+Debugging: `about:debugging` → This Firefox → Inspect shows the extension's console, including the background script's. To inspect the popup, turn on "Disable Popup Auto-Hide" in that window's menu. `about:addons` → Permissions resets the server permission.
 
 ### Layout
 
-- `src/lib/`: server address rules, PKCE, sign-in and token refresh (`auth.ts`), the API client (`api.ts`) and the stored connection.
+- `src/lib/`: server address rules, PKCE, sign-in and token refresh (`auth.ts`), the API client (`api.ts`), the stored connection, the saved check and its cache, the icon, and right-click "Save link".
+- `src/background.ts`: the background script. It runs the saved check as pages load and handles the right-click menu.
 - `src/popup/`: the toolbar popup, which saves the current page as soon as it opens.
 - `src/options/`: the settings page, to connect and disconnect.
 - `src/page/extract-details.ts`: reads the page's title, description, image, favicon, author and date. It runs inside the page.

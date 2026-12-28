@@ -1,24 +1,41 @@
 // A fake `browser` with just what the extension uses, reset before each test.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { beforeEach, vi } from "vitest";
 
 export const REDIRECT_URI = "https://78501bfeef7985907cf3044dc8354df5d4e7086e.extensions.allizom.org/";
 
-const store = new Map<string, unknown>();
+const manifest = JSON.parse(readFileSync(join(import.meta.dirname, "..", "manifest.json"), "utf8"));
+
+function storageArea() {
+  const items = new Map<string, unknown>();
+  return {
+    items,
+    async get(keys: string | null) {
+      const wanted = keys === null ? [...items.keys()] : [keys];
+      return Object.fromEntries(
+        wanted.filter((key) => items.has(key)).map((key) => [key, structuredClone(items.get(key))]),
+      );
+    },
+    async set(values: Record<string, unknown>) {
+      for (const [key, value] of Object.entries(values)) items.set(key, structuredClone(value));
+    },
+    async remove(keys: string | string[]) {
+      for (const key of [keys].flat()) items.delete(key);
+    },
+  };
+}
+
+type FakeTab = { id?: number; url?: string; status?: string };
 
 export const fakeBrowser = {
   storage: {
-    local: {
-      async get(key: string) {
-        return store.has(key) ? { [key]: structuredClone(store.get(key)) } : {};
-      },
-      async set(items: Record<string, unknown>) {
-        for (const [key, value] of Object.entries(items)) store.set(key, structuredClone(value));
-      },
-      async remove(key: string) {
-        store.delete(key);
-      },
-    },
+    local: storageArea(),
+    session: storageArea(),
     onChanged: { addListener: vi.fn() },
+  },
+  runtime: {
+    getManifest: () => manifest,
   },
   identity: {
     getRedirectURL: () => REDIRECT_URI,
@@ -28,13 +45,30 @@ export const fakeBrowser = {
     request: vi.fn(async () => true),
     remove: vi.fn(async () => true),
   },
+  tabs: {
+    get: vi.fn(async (tabId: number): Promise<FakeTab> => ({ id: tabId, status: "complete" })),
+    query: vi.fn(async (): Promise<FakeTab[]> => []),
+  },
+  action: {
+    setIcon: vi.fn(async (_details: { tabId: number; path: string }) => undefined),
+    setTitle: vi.fn(async (_details: { tabId: number; title: string }) => undefined),
+    setBadgeText: vi.fn(async (_details: { tabId: number; text: string }) => undefined),
+    setBadgeBackgroundColor: vi.fn(async (_details: { tabId: number; color: string }) => undefined),
+  },
+  contextMenus: {
+    create: vi.fn((_properties: Record<string, unknown>) => "id"),
+    removeAll: vi.fn(async () => undefined),
+  },
+  notifications: {
+    create: vi.fn(async (..._args: unknown[]) => "id"),
+  },
 };
 
 (globalThis as unknown as { browser: typeof fakeBrowser }).browser = fakeBrowser;
 
 beforeEach(() => {
-  store.clear();
-  fakeBrowser.identity.launchWebAuthFlow.mockReset();
-  fakeBrowser.permissions.request.mockClear();
-  fakeBrowser.permissions.remove.mockClear();
+  fakeBrowser.storage.local.items.clear();
+  fakeBrowser.storage.session.items.clear();
+  // Clears every fake's calls, and puts back the implementation it started with.
+  vi.resetAllMocks();
 });
