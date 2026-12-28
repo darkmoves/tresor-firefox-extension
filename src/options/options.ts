@@ -1,17 +1,19 @@
-// The options page: connect to a server, or disconnect.
+// The options page: connect to the built-in server, or disconnect.
 import { loadAccount } from "../lib/api.ts";
 import { connect, disconnect } from "../lib/auth.ts";
 import { ext } from "../lib/browser.ts";
+import { SERVER } from "../lib/built-in-server.ts";
 import { type Connection, getConnection } from "../lib/connection.ts";
-import { parseServerAddress, ServerAddressError } from "../lib/server.ts";
 
 function element<T extends HTMLElement = HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
 }
 
 const ui = {
-  form: element<HTMLFormElement>("connect-form"),
-  address: element<HTMLInputElement>("address"),
+  heading: element("heading"),
+  connectSection: element("connect-section"),
+  connectIntro: element("connect-intro"),
+  connectNote: element("connect-note"),
   connect: element<HTMLButtonElement>("connect"),
   connected: element("connected"),
   connectedAs: element("connected-as"),
@@ -20,6 +22,14 @@ const ui = {
   openApp: element<HTMLAnchorElement>("open-app"),
   message: element("message"),
 };
+
+const NAME = ext.runtime.getManifest().name;
+const HOST = new URL(SERVER.url).host;
+
+document.title = `${NAME} settings`;
+ui.heading.textContent = NAME;
+ui.connectIntro.textContent = `Connect to ${HOST} to save pages to it.`;
+ui.connectNote.textContent = `You'll sign in on ${HOST}'s own page. ${NAME} never sees your password.`;
 
 /** True while connecting or disconnecting, so storage changes don't re-render mid-way. */
 let busy = false;
@@ -31,7 +41,7 @@ function showMessage(text?: string, error = false): void {
 }
 
 function render(connection: Connection | undefined): void {
-  ui.form.hidden = Boolean(connection);
+  ui.connectSection.hidden = Boolean(connection);
   ui.connected.hidden = !connection;
   ui.connect.disabled = false;
   ui.disconnect.disabled = false;
@@ -54,32 +64,25 @@ async function finishConnecting(): Promise<void> {
   }
 }
 
-ui.form.addEventListener("submit", (event) => {
-  event.preventDefault();
+ui.connect.addEventListener("click", () => {
   showMessage();
 
-  let server;
-  try {
-    server = parseServerAddress(ui.address.value);
-  } catch (error) {
-    if (error instanceof ServerAddressError) return showMessage(error.message, true);
-    throw error;
-  }
-
-  // Firefox grants a permission only when it's requested straight from the
-  // user's action, before any `await`.
-  const permission = ext.permissions.request({ origins: [server.permission] });
+  // The manifest asks for the server at install, but the user can take that
+  // back in about:addons. Firefox grants a permission only when it's
+  // requested straight from the user's action, before any `await`. If it's
+  // already granted, this doesn't ask.
+  const permission = ext.permissions.request({ origins: [SERVER.permission] });
 
   busy = true;
   ui.connect.disabled = true;
   void (async () => {
     try {
       if (!(await permission)) {
-        showMessage(`Stash needs permission to reach ${new URL(server.url).host} to connect.`, true);
+        showMessage(`${NAME} needs permission to reach ${HOST} to connect.`, true);
         return;
       }
-      showMessage("Sign in and approve Stash in the window that opened…");
-      await connect(server);
+      showMessage(`Sign in and approve ${NAME} in the window that opened…`);
+      await connect(SERVER);
       await finishConnecting();
     } catch (error) {
       showMessage((error as Error).message, true);

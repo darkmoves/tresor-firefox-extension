@@ -13,7 +13,7 @@ The contract is two files:
 
 ## 1. Server address
 
-The user types the server's address, such as `read.example.com` or `example.com/readlater`. The client turns it into `{server}`:
+A client gets the server's address from its build, or from the user: the extension has it built in, and the conformance checker takes it on the command line. An address such as `read.example.com` or `example.com/readlater` becomes `{server}` like this:
 
 1. Trim spaces. If there's no scheme, add `https://`.
 2. The scheme must be `https`. Plain `http` is allowed only for the hosts `localhost` and `127.0.0.1` (any port), for development.

@@ -188,8 +188,8 @@ async function revoke(server: string, token: string, hint: "access_token" | "ref
 }
 
 /**
- * Forgets the connection, revokes both tokens (whatever the result) and
- * gives up the host permission.
+ * Forgets the connection and revokes both tokens, whatever the result. The
+ * host permission stays: it's for the built-in server, so Connect needn't ask again.
  */
 export async function disconnect(): Promise<void> {
   const connection = await getConnection();
@@ -200,5 +200,4 @@ export async function disconnect(): Promise<void> {
     connection.refreshToken && revoke(connection.server, connection.refreshToken, "refresh_token"),
     revoke(connection.server, connection.accessToken, "access_token"),
   ]);
-  await ext.permissions.remove({ origins: [connection.permission] }).catch(() => undefined);
 }

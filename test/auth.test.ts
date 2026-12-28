@@ -193,7 +193,8 @@ describe("disconnect", () => {
     ]));
     expect(forms).toHaveLength(2);
     expect(await getConnection()).toBeUndefined();
-    expect(fakeBrowser.permissions.remove).toHaveBeenCalledWith({ origins: ["https://read.example.com/*"] });
+    // The permission is for the built-in server, so Connect needn't ask again.
+    expect(fakeBrowser.permissions.remove).not.toHaveBeenCalled();
   });
 
   it("forgets the tokens even when revoking fails", async () => {

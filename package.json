@@ -14,7 +14,9 @@
     "test": "vitest run",
     "lint": "npm run build && web-ext lint --source-dir dist",
     "lint:spec": "redocly lint openapi.yaml",
-    "conformance": "node scripts/conformance.ts"
+    "conformance": "node scripts/conformance.ts",
+    "release": "node scripts/build.ts --release",
+    "sign": "npm run release && node --env-file-if-exists=.env node_modules/.bin/web-ext sign --source-dir dist --channel=unlisted"
   },
   "dependencies": {
     "openapi-fetch": "0.17.0"

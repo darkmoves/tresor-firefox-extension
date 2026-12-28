@@ -1,5 +1,6 @@
 // The one connected server and its tokens, kept in storage.local.
 import { ext } from "./browser.ts";
+import { SERVER } from "./built-in-server.ts";
 import { forgetSavedPages } from "./saved-cache.ts";
 
 export type Account = {
@@ -22,9 +23,10 @@ export type Connection = {
 
 const KEY = "connection";
 
+/** The connection to the built-in server, if any. One to another server, from an older build, doesn't count. */
 export async function getConnection(): Promise<Connection | undefined> {
-  const stored = await ext.storage.local.get(KEY);
-  return stored[KEY] as Connection | undefined;
+  const stored = (await ext.storage.local.get(KEY))[KEY] as Connection | undefined;
+  return stored?.server === SERVER.url ? stored : undefined;
 }
 
 export async function saveConnection(connection: Connection): Promise<void> {

@@ -6,7 +6,10 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "{fa8ce754-504d-4e23-9f1a-d3c736225458}",
-      "strict_min_version": "128.0"
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["browsingActivity", "websiteContent"]
+      }
     }
   },
   "icons": {
@@ -30,6 +33,5 @@
       "suggested_key": { "default": "Alt+Shift+S" }
     }
   },
-  "permissions": ["storage", "activeTab", "scripting", "identity", "tabs", "contextMenus", "notifications"],
-  "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"]
+  "permissions": ["storage", "activeTab", "scripting", "identity", "tabs", "contextMenus", "notifications"]
 }
