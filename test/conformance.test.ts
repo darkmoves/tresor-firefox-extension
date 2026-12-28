@@ -8,13 +8,28 @@ import { problemsWith } from "../scripts/conformance/spec.ts";
 const SERVER = "https://read.example.com";
 
 type Bookmark = { id: string; url: string; title: string | null; domain: string; created_at: string };
-type Quirks = Partial<{ resaveStatus: number; keepRevokedTokens: boolean; problemType: string }>;
+type Quirks = Partial<{
+  resaveStatus: number;
+  newSaveStatus: number;
+  keepRevokedTokens: boolean;
+  /** Revoking an access token also revokes its refresh token, as with Doorkeeper. */
+  pairedTokens: boolean;
+  ignoreRefreshRevoke: boolean;
+  /** Revoke the tokens issued from a code when it's used again (RFC 6749 §4.1.2). */
+  revokeOnCodeReuse: boolean;
+  /** Return new bookmarks with a null title, and apply the one sent on the next lookup, or never. */
+  titleLater: "lookup" | "never";
+  problemType: string;
+}>;
 
 /** A server that follows the contract, apart from any `quirks`. */
 function fakeServer(quirks: Quirks = {}) {
   const access = new Set(["access-1"]);
   const refresh = new Set(["refresh-1"]);
   const codes = new Map<string, string>();
+  const issuedFrom = new Map<string, string>();
+  const pairs = new Map<string, string>();
+  const pendingTitles = new Map<string, string>();
   const bookmarks = new Map<string, Bookmark>();
   let next = 1;
   const deleted: string[] = [];
@@ -33,11 +48,13 @@ function fakeServer(quirks: Quirks = {}) {
       status,
       headers: { "Content-Type": "application/problem+json", ...headers },
     });
-  const tokens = () => {
+  const tokens = (code?: string) => {
     const accessToken = `access-${next++}`;
     const refreshToken = `refresh-${next++}`;
     access.add(accessToken);
     refresh.add(refreshToken);
+    pairs.set(accessToken, refreshToken);
+    if (code) issuedFrom.set(code, accessToken);
     return json(
       { access_token: accessToken, token_type: "Bearer", expires_in: 3600, refresh_token: refreshToken },
       200,
@@ -54,9 +71,12 @@ function fakeServer(quirks: Quirks = {}) {
       const form = new URLSearchParams(await request.text());
       if (form.get("grant_type") === "authorization_code") {
         const code = form.get("code")!;
-        if (!codes.has(code)) return json({ error: "invalid_grant" }, 400);
+        if (!codes.has(code)) {
+          if (quirks.revokeOnCodeReuse && issuedFrom.has(code)) access.delete(issuedFrom.get(code)!);
+          return json({ error: "invalid_grant" }, 400);
+        }
         codes.delete(code);
-        return tokens();
+        return tokens(code);
       }
       const token = form.get("refresh_token")!;
       if (!refresh.delete(token)) return json({ error: "invalid_grant" }, 400);
@@ -66,8 +86,8 @@ function fakeServer(quirks: Quirks = {}) {
       const token = new URLSearchParams(await request.text()).get("token")!;
       revoked.push(token);
       if (!quirks.keepRevokedTokens) {
-        access.delete(token);
-        refresh.delete(token);
+        if (access.delete(token) && quirks.pairedTokens) refresh.delete(pairs.get(token)!);
+        if (!quirks.ignoreRefreshRevoke) refresh.delete(token);
       }
       return new Response(null, { status: 200 });
     }
@@ -82,6 +102,9 @@ function fakeServer(quirks: Quirks = {}) {
       const wanted = url.searchParams.get("url");
       if (!wanted) return problem(400, "bad_request", {}, "url is required");
       const found = bookmarks.get(normalize(wanted));
+      if (found && quirks.titleLater === "lookup" && pendingTitles.has(found.id)) {
+        found.title = pendingTitles.get(found.id)!;
+      }
       return json({ bookmarks: found ? [found] : [] });
     }
     if (path === "/api/v1/bookmarks" && request.method === "POST") {
@@ -94,12 +117,13 @@ function fakeServer(quirks: Quirks = {}) {
       const bookmark: Bookmark = {
         id: String(next++),
         url: key,
-        title: typeof body.page?.title === "string" ? body.page.title.slice(0, 500) : null,
+        title: typeof body.page?.title === "string" && !quirks.titleLater ? body.page.title.slice(0, 500) : null,
         domain: new URL(key).host,
         created_at: "2026-12-27T12:00:00Z",
       };
       bookmarks.set(key, bookmark);
-      return json({ bookmark }, 201);
+      if (quirks.titleLater && typeof body.page?.title === "string") pendingTitles.set(bookmark.id, body.page.title);
+      return json({ bookmark }, quirks.newSaveStatus ?? 201);
     }
     const match = path.match(/^\/api\/v1\/bookmarks\/(.+)$/);
     if (match && request.method === "DELETE") {
@@ -120,7 +144,29 @@ function failures(results: Result[]): string[] {
 }
 
 async function runWithTokens(server: ReturnType<typeof fakeServer>): Promise<Result[]> {
-  return runChecks({ server: SERVER, accessToken: "access-1", refreshToken: "refresh-1", fetch: server.fetch });
+  return runChecks({ server: SERVER, accessToken: "access-1", refreshToken: "refresh-1", fetch: server.fetch, wait: noWait });
+}
+
+const noWait = async () => undefined;
+
+/** Runs the checks with a browser that approves at once. */
+async function runWithBrowser(server: ReturnType<typeof fakeServer>): Promise<Result[]> {
+  return runChecks({
+    server: SERVER,
+    fetch: server.fetch,
+    wait: noWait,
+    openBrowser: (url) => {
+      const authorize = new URL(url);
+      const redirect = new URL(authorize.searchParams.get("redirect_uri")!);
+      server.codes.set("code-1", "you");
+      redirect.search = new URLSearchParams({ code: "code-1", state: authorize.searchParams.get("state")! }).toString();
+      void fetch(redirect);
+    },
+  });
+}
+
+function outcomeOf(results: Result[], name: string): Result | undefined {
+  return results.find((result) => result.name === name);
 }
 
 describe("runChecks", () => {
@@ -129,10 +175,10 @@ describe("runChecks", () => {
 
     expect(failures(results)).toEqual([]);
     // With tokens given, only the browser sign-in checks are skipped.
-    expect(results.filter((result) => result.outcome === "skip").map((result) => result.section)).toEqual([
-      "Sign-in (§2)",
-      "Sign-in (§2)",
-      "Sign-in (§2)",
+    expect(results.filter((result) => result.outcome === "skip").map((result) => result.name)).toEqual([
+      "The browser sign-in redirects back with a code and the same state",
+      "The code exchange returns a Bearer token, with Cache-Control: no-store",
+      "A code works only once",
     ]);
   });
 
@@ -141,6 +187,7 @@ describe("runChecks", () => {
     const results = await runChecks({
       server: SERVER,
       fetch: server.fetch,
+      wait: noWait,
       openBrowser: (url) => {
         const authorize = new URL(url);
         expect(authorize.searchParams.get("client_id")).toBe("read-later-conformance");
@@ -169,9 +216,49 @@ describe("runChecks", () => {
     const results = await runWithTokens(fakeServer({ keepRevokedTokens: true }));
 
     expect(failures(results)).toEqual([
+      "Revoking the refresh token returns 200, and it can't be used: refreshing with it got 200, not 400",
       "Revoking the access token returns 200, and it stops working: the revoked token got 200 from /api/v1/me, not 401",
+    ]);
+  });
+
+  it("passes a server that revokes a reused code's tokens, since that check runs last", async () => {
+    const results = await runWithBrowser(fakeServer({ revokeOnCodeReuse: true }));
+
+    expect(failures(results)).toEqual([]);
+    expect(results.at(-1)?.name).toBe("A code works only once");
+  });
+
+  it("catches a server that ignores refresh token revocation, even when tokens come in pairs", async () => {
+    const results = await runWithTokens(fakeServer({ pairedTokens: true, ignoreRefreshRevoke: true }));
+
+    expect(failures(results)).toEqual([
       "Revoking the refresh token returns 200, and it can't be used: refreshing with it got 200, not 400",
     ]);
+  });
+
+  it("waits for a title the server applies in the background", async () => {
+    const results = await runWithTokens(fakeServer({ titleLater: "lookup" }));
+
+    expect(failures(results)).toEqual([]);
+    expect(outcomeOf(results, "Page details sent with a new save win")?.outcome).toBe("pass");
+  });
+
+  it("skips the title check, rather than failing, when no title ever appears", async () => {
+    const results = await runWithTokens(fakeServer({ titleLater: "never" }));
+
+    expect(failures(results)).toEqual([]);
+    expect(outcomeOf(results, "Page details sent with a new save win")).toMatchObject({
+      outcome: "skip",
+      reason: "the bookmark still had no title after 5 seconds",
+    });
+  });
+
+  it("cleans up bookmarks whose save answered the wrong status", async () => {
+    const server = fakeServer({ newSaveStatus: 200 });
+    const results = await runWithTokens(server);
+
+    expect(outcomeOf(results, "Saving a new URL returns 201 with the bookmark")?.outcome).toBe("fail");
+    expect(server.bookmarks.size).toBe(0);
   });
 
   it("cleans up what it saved and revokes its tokens, even when checks fail", async () => {

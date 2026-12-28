@@ -48,7 +48,8 @@ export function authorizeUrl(server: string, redirectUri: string, challenge: str
 export function openBrowser(url: string): void {
   const [command, args] =
     process.platform === "darwin" ? ["open", [url]]
-    : process.platform === "win32" ? ["cmd", ["/c", "start", "", url]]
+    // Not `cmd /c start`: cmd would split the URL at each &.
+    : process.platform === "win32" ? ["rundll32", ["url.dll,FileProtocolHandler", url]]
     : ["xdg-open", [url]];
   spawn(command, args, { stdio: "ignore", detached: true }).on("error", () => undefined).unref();
 }

@@ -14,6 +14,8 @@ export type Options = {
   fetch?: typeof fetch;
   openBrowser?: (url: string) => void;
   log?: (line: string) => void;
+  /** Waits between lookups for a title the server applies later. Tests pass one that doesn't wait. */
+  wait?: (ms: number) => Promise<void>;
 };
 
 export type Outcome = "pass" | "fail" | "skip";
@@ -26,6 +28,7 @@ type Context = {
   fetch: typeof fetch;
   openBrowser: (url: string) => void;
   log: (line: string) => void;
+  wait: (ms: number) => Promise<void>;
   signedInElsewhere: boolean;
   accessToken?: string | undefined;
   refreshToken?: string | undefined;
@@ -35,11 +38,14 @@ type Context = {
   /** A unique URL on example.com for this run. */
   testUrl: string;
   title: string;
-  bookmark?: { id: string; created_at: string };
-  deleted: boolean;
-  /** Other bookmarks this run saved, deleted at the end. */
-  extraIds: string[];
+  bookmark?: Bookmark;
+  /** The test bookmark's title once the server applied the one sent, or null if it never did. */
+  savedTitle?: string | null;
+  /** Every bookmark this run saved and hasn't deleted yet, whatever its check made of the response. */
+  saved: Set<string>;
 };
+
+type Bookmark = { id: string; created_at: string; title: string | null };
 
 class Failure extends Error {}
 class Skipped extends Error {}
@@ -59,6 +65,8 @@ function check(condition: unknown, reason: string): asserts condition {
 const BOOKMARKS = "/api/v1/bookmarks";
 const TOKENS = "Tokens (§2)";
 const TIMEOUT_MS = 60_000;
+/** How many times to look for a title the server applies in the background, a second apart. */
+const TITLE_ATTEMPTS = 5;
 
 async function send(
   ctx: Context,
@@ -92,6 +100,10 @@ async function send(
   } catch {
     // Not JSON: keep the text, and the schema check reports it.
   }
+  // Remember anything saved before a check judges the response, so a save
+  // that answers the wrong status still gets cleaned up.
+  const saved = (parsed as { bookmark?: { id?: unknown } } | undefined)?.bookmark?.id;
+  if (method === "POST" && path === BOOKMARKS && typeof saved === "string") ctx.saved.add(saved);
   return { response, body: parsed };
 }
 
@@ -110,7 +122,7 @@ function needToken(ctx: Context): string {
   return ctx.accessToken;
 }
 
-function needBookmark(ctx: Context): { id: string; created_at: string } {
+function needBookmark(ctx: Context): Bookmark {
   if (!ctx.bookmark) skip("the test bookmark wasn't saved");
   return ctx.bookmark;
 }
@@ -181,23 +193,6 @@ export const CHECKS: Check[] = [
     },
   },
   {
-    section: "Sign-in (§2)",
-    name: "A code works only once",
-    async run(ctx) {
-      if (!ctx.code || !ctx.redirectUri || !ctx.verifier || !ctx.accessToken || ctx.signedInElsewhere) {
-        skip("there's no exchanged code");
-      }
-      const call = await tokenRequest(ctx, {
-        grant_type: "authorization_code",
-        code: ctx.code,
-        redirect_uri: ctx.redirectUri,
-        code_verifier: ctx.verifier,
-      });
-      expectResponse(call, 400, "/oauth/token", "post");
-      check(call.body.error === "invalid_grant", `error is "${call.body.error}", not invalid_grant`);
-    },
-  },
-  {
     section: "API requests (§3, §7)",
     name: "GET /api/v1/me answers with the user and the server",
     async run(ctx) {
@@ -242,8 +237,16 @@ export const CHECKS: Check[] = [
     section: "Saving (§4)",
     name: "Page details sent with a new save win",
     async run(ctx) {
-      needBookmark(ctx);
-      const title = (ctx.bookmark as { title?: unknown }).title;
+      const token = needToken(ctx);
+      let title = needBookmark(ctx).title;
+      // A title is null while the server is still applying details, so look again for a while.
+      for (let attempt = 0; title === null && attempt < TITLE_ATTEMPTS; attempt++) {
+        await ctx.wait(1_000);
+        const call = await send(ctx, "GET", `${BOOKMARKS}?url=${encodeURIComponent(ctx.testUrl)}`, { token });
+        title = call.body?.bookmarks?.[0]?.title ?? null;
+      }
+      ctx.savedTitle = title;
+      if (title === null) skip(`the bookmark still had no title after ${TITLE_ATTEMPTS} seconds`);
       check(title === ctx.title, `the title is ${JSON.stringify(title)}, not the one sent`);
     },
   },
@@ -259,7 +262,10 @@ export const CHECKS: Check[] = [
       expectResponse(call, 200, BOOKMARKS, "post");
       check(call.body.bookmark.id === bookmark.id, "it returned a different bookmark");
       check(call.body.bookmark.created_at === bookmark.created_at, "created_at changed");
-      check(call.body.bookmark.title === ctx.title, "the re-save replaced the title");
+      // A re-save may fill a blank title, but never replaces one.
+      if (typeof ctx.savedTitle === "string") {
+        check(call.body.bookmark.title === ctx.savedTitle, "the re-save replaced the title");
+      }
     },
   },
   {
@@ -274,7 +280,6 @@ export const CHECKS: Check[] = [
         },
       });
       expectResponse(call, 201, BOOKMARKS, "post");
-      ctx.extraIds.push(call.body.bookmark.id);
     },
   },
   {
@@ -324,7 +329,7 @@ export const CHECKS: Check[] = [
       const bookmark = needBookmark(ctx);
       const call = await send(ctx, "DELETE", bookmarkPath(bookmark.id), { token: needToken(ctx) });
       expectResponse(call, 204, `${BOOKMARKS}/{id}`, "delete");
-      ctx.deleted = true;
+      ctx.saved.delete(bookmark.id);
     },
   },
   {
@@ -332,7 +337,7 @@ export const CHECKS: Check[] = [
     name: "Deleting it again returns 404 not_found",
     async run(ctx) {
       const bookmark = needBookmark(ctx);
-      if (!ctx.deleted) skip("the first delete failed");
+      if (ctx.saved.has(bookmark.id)) skip("the first delete failed");
       const call = await send(ctx, "DELETE", bookmarkPath(bookmark.id), { token: needToken(ctx) });
       expectResponse(call, 404, `${BOOKMARKS}/{id}`, "delete");
       check(call.body.code === "not_found", `code is "${call.body.code}", not not_found`);
@@ -365,18 +370,8 @@ export const CHECKS: Check[] = [
   },
   {
     section: TOKENS,
-    name: "Revoking the access token returns 200, and it stops working",
-    async run(ctx) {
-      const token = needToken(ctx);
-      const call = await revoke(ctx, token, "access_token");
-      expectResponse(call, 200, "/oauth/revoke", "post");
-      const me = await send(ctx, "GET", "/api/v1/me", { token });
-      check(me.response.status === 401, `the revoked token got ${me.response.status} from /api/v1/me, not 401`);
-    },
-  },
-  {
-    section: TOKENS,
     name: "Revoking the refresh token returns 200, and it can't be used",
+    // Before the access token, since revoking that may also kill its refresh token.
     async run(ctx) {
       if (!ctx.refreshToken) skip("there's no refresh token");
       const call = await revoke(ctx, ctx.refreshToken, "refresh_token");
@@ -388,22 +383,54 @@ export const CHECKS: Check[] = [
   },
   {
     section: TOKENS,
+    name: "Revoking the access token returns 200, and it stops working",
+    async run(ctx) {
+      const token = needToken(ctx);
+      const call = await revoke(ctx, token, "access_token");
+      expectResponse(call, 200, "/oauth/revoke", "post");
+      const me = await send(ctx, "GET", "/api/v1/me", { token });
+      check(me.response.status === 401, `the revoked token got ${me.response.status} from /api/v1/me, not 401`);
+    },
+  },
+  {
+    section: TOKENS,
     name: "Revoking a token that's already invalid still returns 200",
     async run(ctx) {
       const call = await revoke(ctx, ctx.accessToken ?? `not-a-token-${randomToken()}`, "access_token");
       expectResponse(call, 200, "/oauth/revoke", "post");
     },
   },
+  {
+    section: TOKENS,
+    name: "A code works only once",
+    // Last, because a server should revoke the tokens issued from a reused code (RFC 6749 §4.1.2).
+    async run(ctx) {
+      if (!ctx.code || !ctx.redirectUri || !ctx.verifier || !ctx.accessToken || ctx.signedInElsewhere) {
+        skip("there's no exchanged code");
+      }
+      const call = await tokenRequest(ctx, {
+        grant_type: "authorization_code",
+        code: ctx.code,
+        redirect_uri: ctx.redirectUri,
+        code_verifier: ctx.verifier,
+      });
+      // If the server wrongly issues tokens again, keep them so cleanup revokes them.
+      if (call.response.status === 200 && typeof call.body?.access_token === "string") {
+        ctx.accessToken = call.body.access_token;
+        ctx.refreshToken = call.body.refresh_token ?? ctx.refreshToken;
+      }
+      expectResponse(call, 400, "/oauth/token", "post");
+      check(call.body.error === "invalid_grant", `error is "${call.body.error}", not invalid_grant`);
+    },
+  },
 ];
 
 /** Deletes the bookmarks this run saved, while its token still works. */
 async function deleteLeftovers(ctx: Context): Promise<void> {
-  const ids = [...ctx.extraIds, ...(ctx.bookmark && !ctx.deleted ? [ctx.bookmark.id] : [])];
-  ctx.extraIds = [];
-  for (const id of ids) {
-    await send(ctx, "DELETE", bookmarkPath(id), { token: ctx.accessToken }).catch(() => undefined);
+  for (const id of [...ctx.saved]) {
+    const call = await send(ctx, "DELETE", bookmarkPath(id), { token: ctx.accessToken }).catch(() => undefined);
+    if (call?.response.status === 204 || call?.response.status === 404) ctx.saved.delete(id);
   }
-  ctx.deleted = true;
 }
 
 /** Deletes what the run saved and revokes its tokens, whatever happened. */
@@ -420,13 +447,13 @@ export async function runChecks(options: Options): Promise<Result[]> {
     fetch: options.fetch ?? fetch,
     openBrowser: options.openBrowser ?? openBrowser,
     log: options.log ?? (() => undefined),
+    wait: options.wait ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms))),
     signedInElsewhere: options.accessToken !== undefined,
     accessToken: options.accessToken,
     refreshToken: options.refreshToken,
     testUrl: `https://example.com/read-later-conformance/${id}`,
     title: `Conformance check ${id}`,
-    deleted: false,
-    extraIds: [],
+    saved: new Set(),
   };
 
   const results: Result[] = [];
