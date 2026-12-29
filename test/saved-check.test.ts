@@ -53,7 +53,21 @@ describe("checkTab", () => {
     expect(await cachedSaved(PAGE)).toBe(false);
   });
 
-  it("looks again once the answer is 10 minutes old", async () => {
+  it("looks up again on a page load, even when the cache says it's saved", async () => {
+    await connected();
+    onPage(PAGE);
+    await rememberSaved(PAGE, true, 1);
+    vi.setSystemTime(Date.now() + 1_000);
+    const requests = mockFetch(() => example(LOOKUP, "get", 200, "notSaved")); // Deleted in the web app.
+
+    await checkTab(1, PAGE, { fresh: true });
+
+    expect(requests).toHaveLength(1);
+    expect(iconShown()).toEqual(PLAIN);
+    expect(await cachedSaved(PAGE)).toBe(false);
+  });
+
+  it("looks again once the answer is 10 seconds old", async () => {
     await connected();
     onPage(PAGE);
     const requests = mockFetch(() => example(LOOKUP, "get", 200, "saved"));

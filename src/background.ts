@@ -6,17 +6,19 @@ import { showSaved } from "./lib/icon.ts";
 import { CONNECT_NOTIFICATION, createMenu, SAVE_LINK_MENU, saveLink } from "./lib/save-link.ts";
 import { checkTab } from "./lib/saved-check.ts";
 
-// The saved check: clear the ✓ as a page starts loading, and check it once it
-// has loaded. A single-page app changes its URL without loading, so check
+// The saved check: clear the ✓ as a page starts loading, and look it up once
+// it has loaded, never from the cache: the bookmark may have been deleted in
+// the web app. A single-page app changes its URL without loading, so check
 // then too.
 ext.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (changeInfo.status === "loading") void showSaved(tabId, false);
   else if (changeInfo.status === "complete" || (changeInfo.url && tab.status === "complete")) {
-    void checkTab(tabId, tab.url);
+    void checkTab(tabId, tab.url, { fresh: true });
   }
 });
 
-// Switching tabs refreshes a check that's gone stale, or one from before Connect.
+// Switching tabs checks too, reusing an answer from the last few seconds, so a
+// tab left open while a bookmark was deleted elsewhere catches up.
 ext.tabs.onActivated.addListener(async ({ tabId }) => {
   const tab = await ext.tabs.get(tabId).catch(() => undefined);
   if (tab?.status === "complete") await checkTab(tabId, tab.url);

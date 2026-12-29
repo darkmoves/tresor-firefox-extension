@@ -8,15 +8,20 @@ import { saveableUrl, withoutFragment } from "./page-url.ts";
 import { cachedSaved, rememberLookup } from "./saved-cache.ts";
 
 /**
- * Shows on the tab's icon whether its page is saved, from the cache or a
- * lookup. The icon stays plain when not connected or when the lookup fails.
+ * Shows on the tab's icon whether its page is saved, from a lookup or, unless
+ * `fresh`, a recent answer in the cache. The icon stays plain when not
+ * connected or when the lookup fails.
  */
-export async function checkTab(tabId: number, tabUrl: string | undefined): Promise<void> {
+export async function checkTab(
+  tabId: number,
+  tabUrl: string | undefined,
+  { fresh = false }: { fresh?: boolean } = {},
+): Promise<void> {
   const url = saveableUrl(tabUrl);
   const connection = await getConnection();
   if (!url || !connection) return showSaved(tabId, false);
 
-  let saved = await cachedSaved(url);
+  let saved = fresh ? undefined : await cachedSaved(url);
   if (saved === undefined) {
     const startedAt = Date.now();
     try {

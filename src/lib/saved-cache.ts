@@ -6,8 +6,12 @@ import { ext } from "./browser.ts";
 import { showSaved } from "./icon.ts";
 import { withoutFragment } from "./page-url.ts";
 
-/** How long a saved check stays fresh. Saves and Undo update it at once. */
-export const CACHE_MS = 10 * 60_000;
+/**
+ * How long a tab switch reuses an answer, so flicking through tabs doesn't
+ * look each one up again. Page loads always look up, since the bookmark may
+ * have been deleted in the web app; saves and Undo update the cache at once.
+ */
+export const CACHE_MS = 10_000;
 const PREFIX = "saved:";
 
 type Entry = { saved: boolean; checkedAt: number };
