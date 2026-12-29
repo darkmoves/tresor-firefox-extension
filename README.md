@@ -40,12 +40,21 @@ Debugging: `about:debugging` → This Firefox → Inspect shows the extension's 
 
 ### Signing a release
 
-1. Raise `version` in `manifest.json`: every signed version needs a higher one.
+1. Raise `version` in `manifest.json` and `package.json`: every signed version needs a higher one. In the same pull request, add an entry for it at the top of [`CHANGELOG.md`](CHANGELOG.md): a heading with the version and date, then a bullet for each change, written for people using the extension.
 2. Get an API key from AMO's [Developer Hub](https://addons.mozilla.org/developers/addon/api/key/). Put the JWT issuer and secret in `.env` at the repo root as `WEB_EXT_API_KEY=…` and `WEB_EXT_API_SECRET=…`; `npm run sign` loads it, and git ignores it. Variables already set in your shell win over the file.
 3. Run `npm run sign`. web-ext uploads the build, waits for Mozilla to sign it, and saves the signed `.xpi` in `web-ext-artifacts/`.
 4. Install it from `about:addons` → the gear menu → Install Add-on From File.
+5. Tag the merged commit with the version and push the tag, for example `git tag v0.1.1 && git push origin v0.1.1`.
 
 Unlisted versions don't update themselves: install each new one by hand. Once the extension is listed publicly on AMO, AMO updates every install.
+
+#### Release notes on AMO
+
+AMO shows release notes only for listed versions, on the listing's version history; unlisted versions don't need them. For a listed version, copy its bullets from `CHANGELOG.md` into AMO:
+
+1. In the [Developer Hub](https://addons.mozilla.org/developers/addons), open **Manage My Submissions**, then the extension.
+2. Open **Manage Status & Versions** and click the version.
+3. Paste the bullets into **Release Notes** and save. You can do this while the version is in review, or after it's published.
 
 ### Checking a server
 
