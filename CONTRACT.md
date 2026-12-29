@@ -2,7 +2,7 @@
 
 Version 1.0.0 · `/api/v1`
 
-This is what a read-later server implements so the browser extension in this repo can save to it. Pockettt is the first such server. Any server that follows this contract works with the extension unchanged.
+This is what a read-later server implements so the browser extension in this repo can save to it. The Tresor web app is the first such server. Any server that follows this contract works with the extension unchanged.
 
 The contract is two files:
 
@@ -85,7 +85,7 @@ Success is `200` with a JSON body and a `Cache-Control` header that includes `no
 - Errors use the RFC 6749 §5.2 JSON format (`error`, `error_description`), not problem+json. `invalid_grant` on a refresh means the user has to reconnect.
 - Servers must not require cookies, CSRF tokens or a client secret here.
 
-For reference, Pockettt issues 1-hour access tokens and rotates refresh tokens on every use. That's its choice, not part of the contract.
+For reference, the Tresor web app issues 1-hour access tokens and rotates refresh tokens on every use. That's its choice, not part of the contract.
 
 ### Revocation
 
@@ -120,7 +120,7 @@ API errors are `application/problem+json` (RFC 9457) with `type`, `title`, `stat
 - On `401`, the client refreshes once and retries. If that fails, the client is disconnected.
 - After a `429`, the client waits at least `Retry-After` seconds before sending that request again.
 
-Rate limits are the server's choice. Pockettt allows 30 saves and 300 lookups per minute per user.
+Rate limits are the server's choice. The Tresor web app allows 30 saves and 300 lookups per minute per user.
 
 ## 4. Saving: `POST /api/v1/bookmarks`
 

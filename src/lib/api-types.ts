@@ -338,7 +338,7 @@ export interface operations {
                      *         "display_name": "reader@example.com"
                      *       },
                      *       "server": {
-                     *         "name": "Pockettt",
+                     *         "name": "Tresor",
                      *         "app_url": "https://pockettt.onrender.com/"
                      *       }
                      *     }
@@ -624,7 +624,7 @@ export interface operations {
                     "application/json": components["schemas"]["OAuthError"];
                 };
             };
-            /** @description The same refusals as `401`. Pockettt, through Doorkeeper, answers with `403`. */
+            /** @description The same refusals as `401`. The Tresor web app, through Doorkeeper, answers with `403`. */
             403: {
                 headers: {
                     [name: string]: unknown;

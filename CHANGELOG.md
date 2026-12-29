@@ -2,6 +2,11 @@
 
 What changed in each version of the extension, newest first. Each entry is written for people using the extension, and can be pasted into AMO's release notes (see "Signing a release" in the README).
 
+## 0.2.0 (2026-12-28)
+
+- The extension is now called Tresor, with a new icon: a book with an arrow.
+- The toolbar icon is gray on pages you haven't saved and turns apricot on pages you have. It matches light and dark toolbars.
+
 ## 0.1.1 (2026-12-28)
 
 - A page you delete in the web app no longer shows ✓ when you visit it again.

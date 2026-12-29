@@ -1,8 +1,9 @@
-// The toolbar icon: a ✓ on saved pages, and a short ✓ badge after saving a link.
+// The toolbar icon: gray on pages that aren't saved, in color on saved ones, and a short ✓ badge
+// after saving a link. The gray icon follows the toolbar's light or dark theme by itself.
 import { ext } from "./browser.ts";
 
-const PLAIN_ICON = "/icons/icon.svg";
-const SAVED_ICON = "/icons/icon-saved.svg";
+const PLAIN_ICON = "/icons/icon-plain.svg";
+const SAVED_ICON = "/icons/icon.svg";
 const FLASH_MS = 2_000;
 
 /** Shows on the tab's icon whether its page is saved. */

@@ -1,6 +1,6 @@
 # pockettt-firefox-extension
 
-A Firefox extension that saves pages to a read-later server, and the API contract such servers implement. Pockettt is the first server. Each build of the extension talks to one server, set when it's built; any server that follows the contract works with a build made for it, with no code changes.
+A Firefox extension that saves pages to a read-later server, and the API contract such servers implement. The Tresor web app is the first server. Each build of the extension talks to one server, set when it's built; any server that follows the contract works with a build made for it, with no code changes.
 
 The extension's name isn't chosen yet. Its ID is permanent: `{fa8ce754-504d-4e23-9f1a-d3c736225458}`.
 
@@ -9,7 +9,7 @@ The extension's name isn't chosen yet. Its ID is permanent: `{fa8ce754-504d-4e23
 - [`CONTRACT.md`](CONTRACT.md): the server address, sign-in (OAuth 2.0 with PKCE), how saving behaves, and versioning.
 - [`openapi.yaml`](openapi.yaml): every request and response, with schemas and examples (OpenAPI 3.1).
 
-Servers keep a copy of `openapi.yaml` and test against it. Pockettt keeps its copy in `docs/api/openapi.yaml`.
+Servers keep a copy of `openapi.yaml` and test against it. The Tresor web app (`pockettt_rails`) keeps its copy in `docs/api/openapi.yaml`.
 
 ## Status
 
@@ -32,7 +32,7 @@ Node.js is pinned in `.tool-versions` (asdf). Install with `npm install`.
 | `npm run lint:spec` | Lints `openapi.yaml` with Redocly. |
 | `npm run conformance -- <server>` | Checks a live server against the contract. See below. |
 
-To try it against Pockettt, run `bin/dev` in `pockettt_rails`, then `npm run dev` here. Open the extension's settings, click Connect and approve it.
+To try it against the Tresor web app, run `bin/dev` in `pockettt_rails`, then `npm run dev` here. Open the extension's settings, click Connect and approve it.
 
 Every build has its server address built in, from the `SERVER_URL` environment variable: an extension can't read environment variables once it's running. It defaults to `http://localhost:3000`, or to `https://pockettt.onrender.com` for `npm run release`, which also refuses anything but https. For example, `SERVER_URL=https://pockettt.onrender.com npm run dev` runs the extension against production. If Pockettt moves, change the default in `scripts/build.ts` and release a new version. The build also adds the server to the manifest's `host_permissions`, so Connect doesn't have to ask for it.
 

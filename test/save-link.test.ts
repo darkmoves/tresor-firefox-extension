@@ -18,7 +18,7 @@ describe("createMenu", () => {
     expect(fakeBrowser.contextMenus.removeAll).toHaveBeenCalled();
     expect(fakeBrowser.contextMenus.create).toHaveBeenCalledWith({
       id: "save-link",
-      title: "Save Link to Stash",
+      title: "Save Link to Tresor",
       contexts: ["link"],
       targetUrlPatterns: ["http://*/*", "https://*/*"],
     });

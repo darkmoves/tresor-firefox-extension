@@ -47,7 +47,7 @@ paths:
                 user:
                   display_name: reader@example.com
                 server:
-                  name: Pockettt
+                  name: Tresor
                   app_url: https://pockettt.onrender.com/
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -324,7 +324,7 @@ paths:
               example:
                 error: invalid_client
         "403":
-          description: The same refusals as `401`. Pockettt, through Doorkeeper, answers with `403`.
+          description: The same refusals as `401`. The Tresor web app, through Doorkeeper, answers with `403`.
           content:
             application/json:
               schema:

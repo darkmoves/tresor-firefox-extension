@@ -16,8 +16,8 @@ function iconShown() {
   return fakeBrowser.action.setIcon.mock.lastCall?.[0];
 }
 
-const SAVED = { tabId: 1, path: "/icons/icon-saved.svg" };
-const PLAIN = { tabId: 1, path: "/icons/icon.svg" };
+const SAVED = { tabId: 1, path: "/icons/icon.svg" };
+const PLAIN = { tabId: 1, path: "/icons/icon-plain.svg" };
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -222,6 +222,6 @@ describe("clearing the connection", () => {
 
     expect(await cachedSaved(PAGE)).toBeUndefined();
     expect(fakeBrowser.action.setIcon).toHaveBeenCalledWith(PLAIN);
-    expect(fakeBrowser.action.setIcon).toHaveBeenCalledWith({ tabId: 2, path: "/icons/icon.svg" });
+    expect(fakeBrowser.action.setIcon).toHaveBeenCalledWith({ tabId: 2, path: "/icons/icon-plain.svg" });
   });
 });
