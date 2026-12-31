@@ -1,7 +1,8 @@
 {
   "name": "pockettt-firefox-extension",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=26.14.0"
@@ -16,7 +17,9 @@
     "lint:spec": "redocly lint openapi.yaml",
     "conformance": "node scripts/conformance.ts",
     "release": "node scripts/build.ts --release",
-    "sign": "npm run release && node --env-file-if-exists=.env node_modules/.bin/web-ext sign --source-dir dist --channel=unlisted"
+    "sign": "npm run release && node --env-file-if-exists=.env node_modules/.bin/web-ext sign --source-dir dist --channel=unlisted",
+    "source": "node scripts/source.ts",
+    "sign:listed": "npm run source && npm run release && node --env-file-if-exists=.env node_modules/.bin/web-ext sign --source-dir dist --channel=listed --upload-source-code web-ext-artifacts/tresor-$npm_package_version-source.zip --approval-timeout=0"
   },
   "dependencies": {
     "openapi-fetch": "0.17.0"

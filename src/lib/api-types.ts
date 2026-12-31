@@ -187,7 +187,8 @@ export interface components {
             status: number;
             /**
              * @description Machine-readable. v1 uses `bad_request`, `unauthorized`,
-             *     `insufficient_scope`, `not_found`, `invalid_url` and `rate_limited`.
+             *     `insufficient_scope`, `not_found`, `invalid_url`, `bookmark_limit`
+             *     and `rate_limited`.
              *     Later versions may add codes; clients handle an unknown one by its status.
              */
             code: string;
@@ -437,21 +438,16 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["InsufficientScope"];
-            /** @description The URL can't be saved. `detail` says why and can be shown to the user. */
+            /**
+             * @description The URL can't be saved (`invalid_url`), or the user has reached the
+             *     server's limit on saved pages (`bookmark_limit`). `detail` says why
+             *     and can be shown to the user.
+             */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    /**
-                     * @example {
-                     *       "type": "about:blank",
-                     *       "title": "Unprocessable Content",
-                     *       "status": 422,
-                     *       "code": "invalid_url",
-                     *       "detail": "Url can't be a local or private address"
-                     *     }
-                     */
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ApiError, deleteBookmark, findBookmark, loadAccount, saveBookmark } from "../src/lib/api.ts";
+import { ApiError, deleteBookmark, errorMessage, findBookmark, loadAccount, saveBookmark } from "../src/lib/api.ts";
 import { NotConnectedError } from "../src/lib/auth.ts";
 import { getConnection } from "../src/lib/connection.ts";
 import { connected, example, json, mockFetch, SERVER } from "./support/server.ts";
@@ -73,6 +73,14 @@ describe("the API client, against the spec's examples", () => {
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ status: 422, code: "invalid_url" });
     expect(error.message).not.toBe("");
+  });
+
+  it("shows the server's detail when the user has reached its limit", async () => {
+    await connected();
+    mockFetch(() => example(BOOKMARKS, "post", 422, "bookmarkLimit"));
+    const error = await saveBookmark("https://example.com/one-too-many").catch((e) => e);
+    expect(error).toMatchObject({ status: 422, code: "bookmark_limit" });
+    expect(errorMessage(error)).toBe("You've reached the limit of 500 saved pages. Delete some to save more.");
   });
 
   it("says how long to wait after a 429", async () => {

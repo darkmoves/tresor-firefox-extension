@@ -113,6 +113,7 @@ API errors are `application/problem+json` (RFC 9457) with `type`, `title`, `stat
 | 403 | `insufficient_scope` | The token lacks the `bookmarks` scope. Also sends `WWW-Authenticate: Bearer error="insufficient_scope"` |
 | 404 | `not_found` | No such bookmark for this user, including another user's bookmark |
 | 422 | `invalid_url` | The URL can't be saved (§4) |
+| 422 | `bookmark_limit` | The user has reached the server's limit on saved pages (§4). Optional: servers without a limit never send it |
 | 429 | `rate_limited` | Too many requests. Also sends `Retry-After` in seconds |
 
 - Clients handle an unknown `code` by its status.
@@ -132,6 +133,7 @@ Rate limits are the server's choice. The Tresor web app allows 30 saves and 300 
 
 - The server normalizes the URL with its own rules, such as dropping `utm_` parameters and the fragment. The bookmark's `url` in the response is the normalized form, so it may differ from what was sent.
 - A URL the server won't save gets `422 invalid_url`, with a `detail` the client can show. Examples: not http(s), too long, or a local or private address.
+- A server may limit how many bookmarks a user keeps. A new URL past the limit gets `422 bookmark_limit`, with a `detail` the client can show. A URL that's already saved is still returned, so the limit never blocks a re-save.
 
 ### Saving is idempotent
 

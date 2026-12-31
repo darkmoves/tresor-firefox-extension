@@ -2,6 +2,11 @@
 
 What changed in each version of the extension, newest first. Each entry is written for people using the extension, and can be pasted into AMO's release notes (see "Signing a release" in the README).
 
+## 0.4.0 (2026-12-30)
+
+- Tresor is now listed on addons.mozilla.org, so Firefox keeps it up to date.
+- If you've saved as many pages as your account allows, saving a new one says so.
+
 ## 0.3.0 (2026-12-30)
 
 - When you install Tresor, a welcome page opens. Click Connect, sign in, and you're ready to save.

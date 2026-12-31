@@ -3,6 +3,9 @@ openapi: 3.1.0
 info:
   title: Read-later API
   version: 1.0.0
+  license:
+    name: MIT
+    identifier: MIT
   summary: What a read-later server implements for the browser extension.
   description: |
     This file describes each request and response. `CONTRACT.md` holds the
@@ -168,17 +171,31 @@ paths:
         "403":
           $ref: "#/components/responses/InsufficientScope"
         "422":
-          description: The URL can't be saved. `detail` says why and can be shown to the user.
+          description: |
+            The URL can't be saved (`invalid_url`), or the user has reached the
+            server's limit on saved pages (`bookmark_limit`). `detail` says why
+            and can be shown to the user.
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-              example:
-                type: about:blank
-                title: Unprocessable Content
-                status: 422
-                code: invalid_url
-                detail: Url can't be a local or private address
+              examples:
+                invalidUrl:
+                  summary: The URL can't be saved
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    code: invalid_url
+                    detail: Url can't be a local or private address
+                bookmarkLimit:
+                  summary: The user has reached the server's limit
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    code: bookmark_limit
+                    detail: You've reached the limit of 500 saved pages. Delete some to save more.
         "429":
           $ref: "#/components/responses/RateLimited"
 
@@ -528,7 +545,8 @@ components:
           type: string
           description: |
             Machine-readable. v1 uses `bad_request`, `unauthorized`,
-            `insufficient_scope`, `not_found`, `invalid_url` and `rate_limited`.
+            `insufficient_scope`, `not_found`, `invalid_url`, `bookmark_limit`
+            and `rate_limited`.
             Later versions may add codes; clients handle an unknown one by its status.
         detail:
           type: string

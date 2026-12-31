@@ -25,6 +25,8 @@ Node.js is pinned in `.tool-versions` (asdf). Install with `npm install`.
 | `npm run build` | Builds the extension into `dist/`, for `http://localhost:3000`. |
 | `npm run release` | Builds the extension to sign, for `https://pockettt.onrender.com`. |
 | `npm run sign` | Builds a release and signs it on AMO as unlisted. See below. |
+| `npm run source` | Zips the committed source for AMO review into `web-ext-artifacts/`. |
+| `npm run sign:listed` | Builds a release and submits it, with the source zip, for review as a listed version on AMO. See below. |
 | `npm test` | Runs the tests (vitest). |
 | `npm run typecheck` | Checks types, including the API types generated from `openapi.yaml`. |
 | `npm run types` | Regenerates `src/lib/api-types.ts` after `openapi.yaml` changes. CI fails if it's out of date. |
@@ -48,6 +50,16 @@ Debugging: `about:debugging` → This Firefox → Inspect shows the extension's 
 
 Unlisted versions don't update themselves: install each new one by hand. Once the extension is listed publicly on AMO, AMO updates every install.
 
+#### Listed versions
+
+A listed version is public on AMO and reviewed by Mozilla first. Its listing (summary, description, categories, license, privacy policy, support site) is filled in on the Developer Hub.
+
+1. Raise the version and add a changelog entry, as above, and merge it.
+2. On an up-to-date `main` with no uncommitted changes, run `npm run sign:listed`. It zips the committed source (`npm run source`), builds the release, and submits both. It doesn't wait for the review, which can take days; AMO emails when it's done.
+3. Paste the changelog bullets into AMO's release notes (below), and tag the commit.
+
+The source zip is needed because esbuild bundles the code. Reviewers rebuild it with the steps in "Building from source" and compare the result with the submitted build.
+
 #### Release notes on AMO
 
 AMO shows release notes only for listed versions, on the listing's version history; unlisted versions don't need them. For a listed version, copy its bullets from `CHANGELOG.md` into AMO:
@@ -55,6 +67,14 @@ AMO shows release notes only for listed versions, on the listing's version histo
 1. In the [Developer Hub](https://addons.mozilla.org/developers/addons), open **Manage My Submissions**, then the extension.
 2. Open **Manage Status & Versions** and click the version.
 3. Paste the bullets into **Release Notes** and save. You can do this while the version is in review, or after it's published.
+
+### Building from source
+
+How to reproduce a release build exactly, for Mozilla's reviewers or anyone else. It works on macOS and Linux.
+
+1. Install Node.js 26.14.0, the version in `.tool-versions`, with npm.
+2. In the source folder, run `npm ci`. It installs the exact dependency versions in `package-lock.json`.
+3. Run `npm run release`. It bundles `src/` with esbuild into `dist/`, which is the extension as submitted, built for `https://pockettt.onrender.com`. No keys or environment variables are needed.
 
 ### Checking a server
 
@@ -74,3 +94,7 @@ AMO shows release notes only for listed versions, on the listing's version histo
 - `src/page/extract-details.ts`: reads the page's title, description, image, favicon, author and date. It runs inside the page.
 - `scripts/conformance/`: the conformance checker: browser sign-in, the checks, and validation against `openapi.yaml`.
 - `test/`: vitest tests. API client tests answer with the examples in `openapi.yaml`.
+
+## License
+
+MIT. See [`LICENSE`](LICENSE).
