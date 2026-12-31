@@ -1,4 +1,4 @@
-# pockettt-firefox-extension
+# tresor-firefox-extension
 
 A Firefox extension that saves pages to a read-later server, and the API contract such servers implement. The Tresor web app is the first server. Each build of the extension talks to one server, set when it's built; any server that follows the contract works with a build made for it, with no code changes.
 
@@ -94,6 +94,10 @@ How to reproduce a release build exactly, for Mozilla's reviewers or anyone else
 - `src/page/extract-details.ts`: reads the page's title, description, image, favicon, author and date. It runs inside the page.
 - `scripts/conformance/`: the conformance checker: browser sign-in, the checks, and validation against `openapi.yaml`.
 - `test/`: vitest tests. API client tests answer with the examples in `openapi.yaml`.
+
+## Support
+
+Report a problem or ask a question in [GitHub Issues](https://github.com/darkmoves/tresor-firefox-extension/issues).
 
 ## License
 

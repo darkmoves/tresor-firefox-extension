@@ -1,8 +1,16 @@
 {
-  "name": "pockettt-firefox-extension",
+  "name": "tresor-firefox-extension",
   "version": "0.4.0",
   "private": true,
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/darkmoves/tresor-firefox-extension.git"
+  },
+  "bugs": {
+    "url": "https://github.com/darkmoves/tresor-firefox-extension/issues"
+  },
+  "homepage": "https://github.com/darkmoves/tresor-firefox-extension#readme",
   "type": "module",
   "engines": {
     "node": ">=26.14.0"
