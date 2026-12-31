@@ -26,7 +26,7 @@ function storageArea() {
   };
 }
 
-type FakeTab = { id?: number; url?: string; status?: string };
+type FakeTab = { id?: number; url?: string; status?: string; favIconUrl?: string };
 
 export const fakeBrowser = {
   storage: {
@@ -36,6 +36,7 @@ export const fakeBrowser = {
   },
   runtime: {
     getManifest: () => manifest,
+    getURL: (path: string) => `moz-extension://test-uuid/${path.replace(/^\//, "")}`,
   },
   identity: {
     getRedirectURL: () => REDIRECT_URI,
@@ -48,6 +49,11 @@ export const fakeBrowser = {
   tabs: {
     get: vi.fn(async (tabId: number): Promise<FakeTab> => ({ id: tabId, status: "complete" })),
     query: vi.fn(async (): Promise<FakeTab[]> => []),
+    create: vi.fn(async (properties: { url?: string }): Promise<FakeTab> => ({ id: 99, url: properties.url })),
+    update: vi.fn(async (tabId: number, _properties: { active?: boolean }): Promise<FakeTab> => ({ id: tabId })),
+  },
+  scripting: {
+    executeScript: vi.fn(async (_injection: unknown): Promise<{ result?: unknown }[]> => [{ result: {} }]),
   },
   action: {
     setIcon: vi.fn(async (_details: { tabId: number; path: string }) => undefined),

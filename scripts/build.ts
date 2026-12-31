@@ -46,7 +46,7 @@ function copyStatic() {
   mkdirSync("dist", { recursive: true });
   writeFileSync("dist/manifest.json", manifest());
   cpSync("src/icons", "dist/icons", { recursive: true });
-  for (const page of ["popup", "options"]) {
+  for (const page of ["popup", "options", "connect"]) {
     mkdirSync(`dist/${page}`, { recursive: true });
     cpSync(`src/${page}/${page}.html`, `dist/${page}/${page}.html`);
     cpSync(`src/${page}/${page}.css`, `dist/${page}/${page}.css`);
@@ -80,6 +80,7 @@ const contexts = [
     entryPoints: {
       "popup/popup": "src/popup/popup.ts",
       "options/options": "src/options/options.ts",
+      "connect/connect": "src/connect/connect.ts",
     },
     format: "esm",
     plugins: [copyPlugin],

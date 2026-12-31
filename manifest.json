@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Tresor",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Save pages to your read-later server.",
   "browser_specific_settings": {
     "gecko": {
@@ -19,7 +19,8 @@
   "action": {
     "default_title": "Save to read later",
     "default_popup": "popup/popup.html",
-    "default_icon": "icons/icon-plain.svg"
+    "default_icon": "icons/icon-plain.svg",
+    "default_area": "navbar"
   },
   "options_ui": {
     "page": "options/options.html",

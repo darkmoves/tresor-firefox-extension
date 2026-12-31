@@ -13,7 +13,7 @@ Servers keep a copy of `openapi.yaml` and test against it. The Tresor web app (`
 
 ## Status
 
-The extension connects to a server and saves the current page with its details, from the toolbar button or Alt+Shift+S, with Undo for a new save. Its icon shows ✓ on pages you've saved, and right-clicking a link saves it without opening it. The conformance checker checks a live server against the contract.
+On install it opens a welcome page that connects to the server; the toolbar popup can connect too. The extension saves the current page with its details, from the toolbar button or Alt+Shift+S, with Undo for a new save. Its icon shows ✓ on pages you've saved, and right-clicking a link saves it without opening it. The conformance checker checks a live server against the contract.
 
 ## Development
 
@@ -32,9 +32,9 @@ Node.js is pinned in `.tool-versions` (asdf). Install with `npm install`.
 | `npm run lint:spec` | Lints `openapi.yaml` with Redocly. |
 | `npm run conformance -- <server>` | Checks a live server against the contract. See below. |
 
-To try it against the Tresor web app, run `bin/dev` in `pockettt_rails`, then `npm run dev` here. Open the extension's settings, click Connect and approve it.
+To try it against the Tresor web app, run `bin/dev` in `pockettt_rails`, then `npm run dev` here. `npm run dev` installs the extension temporarily, which doesn't open the welcome page: click the toolbar button, then Connect.
 
-Every build has its server address built in, from the `SERVER_URL` environment variable: an extension can't read environment variables once it's running. It defaults to `http://localhost:3000`, or to `https://pockettt.onrender.com` for `npm run release`, which also refuses anything but https. For example, `SERVER_URL=https://pockettt.onrender.com npm run dev` runs the extension against production. If Pockettt moves, change the default in `scripts/build.ts` and release a new version. The build also adds the server to the manifest's `host_permissions`, so Connect doesn't have to ask for it.
+Every build has its server address built in, from the `SERVER_URL` environment variable: an extension can't read environment variables once it's running. It defaults to `http://localhost:3000`, or to `https://pockettt.onrender.com` for `npm run release`, which also refuses anything but https. For example, `SERVER_URL=https://pockettt.onrender.com npm run dev` runs the extension against production. If the Tresor web app moves, change the default in `scripts/build.ts` and release a new version. The build also adds the server to the manifest's `host_permissions`, so Connect doesn't have to ask for it.
 
 Debugging: `about:debugging` → This Firefox → Inspect shows the extension's console, including the background script's. To inspect the popup, turn on "Disable Popup Auto-Hide" in that window's menu. `about:addons` → Permissions takes back the server permission; Connect then asks for it again.
 
@@ -69,6 +69,7 @@ AMO shows release notes only for listed versions, on the listing's version histo
 - `src/lib/`: the built-in server and the address rules, PKCE, sign-in and token refresh (`auth.ts`), the API client (`api.ts`), the stored connection, the saved check and its cache, the icon, and right-click "Save link".
 - `src/background.ts`: the background script. It runs the saved check as pages load and handles the right-click menu.
 - `src/popup/`: the toolbar popup, which saves the current page as soon as it opens.
+- `src/connect/`: the connect page, which signs in from a tab. It's the welcome page on install, and the popup opens it to connect and then save the page.
 - `src/options/`: the settings page, to connect to the built-in server and disconnect.
 - `src/page/extract-details.ts`: reads the page's title, description, image, favicon, author and date. It runs inside the page.
 - `scripts/conformance/`: the conformance checker: browser sign-in, the checks, and validation against `openapi.yaml`.

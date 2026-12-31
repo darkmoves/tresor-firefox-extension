@@ -2,6 +2,12 @@
 
 What changed in each version of the extension, newest first. Each entry is written for people using the extension, and can be pasted into AMO's release notes (see "Signing a release" in the README).
 
+## 0.3.0 (2026-12-30)
+
+- When you install Tresor, a welcome page opens. Click Connect, sign in, and you're ready to save.
+- The Tresor button now starts on the toolbar instead of in the Extensions menu.
+- If you're not connected yet, the toolbar button's Connect starts signing in right away, then saves the page you were on.
+
 ## 0.2.0 (2026-12-28)
 
 - The extension is now called Tresor, with a new icon: a book with an arrow.

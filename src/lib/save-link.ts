@@ -9,7 +9,7 @@ import { saveableUrl } from "./page-url.ts";
 import { rememberSaved } from "./saved-cache.ts";
 
 export const SAVE_LINK_MENU = "save-link";
-/** The notification that opens the options page when it's clicked. */
+/** The notification that opens the connect page when it's clicked. */
 export const CONNECT_NOTIFICATION = "connect";
 
 /** Adds the menu item for http(s) links. Firefox keeps it, so this runs on install and update. */

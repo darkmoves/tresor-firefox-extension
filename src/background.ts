@@ -2,6 +2,7 @@
 // it when idle, so listeners are added at the top level and state lives in
 // storage, not in variables.
 import { ext } from "./lib/browser.ts";
+import { connectPageUrl, openWelcomeOnInstall } from "./lib/connect-page.ts";
 import { showSaved } from "./lib/icon.ts";
 import { CONNECT_NOTIFICATION, createMenu, SAVE_LINK_MENU, saveLink } from "./lib/save-link.ts";
 import { checkTab } from "./lib/saved-check.ts";
@@ -24,13 +25,17 @@ ext.tabs.onActivated.addListener(async ({ tabId }) => {
   if (tab?.status === "complete") await checkTab(tabId, tab.url);
 });
 
-// Right-click "Save link".
-ext.runtime.onInstalled.addListener(() => void createMenu());
+// Right-click "Save link" (Firefox keeps the menu item, so it's added on install
+// and update), and the welcome page on a new install.
+ext.runtime.onInstalled.addListener((details) => {
+  void createMenu();
+  void openWelcomeOnInstall(details);
+});
 
 ext.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === SAVE_LINK_MENU) void saveLink(info.linkUrl, tab?.id);
 });
 
 ext.notifications.onClicked.addListener((notificationId) => {
-  if (notificationId === CONNECT_NOTIFICATION) void ext.runtime.openOptionsPage();
+  if (notificationId === CONNECT_NOTIFICATION) void ext.tabs.create({ url: connectPageUrl() });
 });

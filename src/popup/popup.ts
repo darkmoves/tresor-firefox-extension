@@ -2,10 +2,11 @@
 import { type Bookmark, deleteBookmark, errorMessage, type PageDetails, saveBookmark } from "../lib/api.ts";
 import { NotConnectedError } from "../lib/auth.ts";
 import { ext } from "../lib/browser.ts";
+import { connectPageUrl } from "../lib/connect-page.ts";
 import { getConnection } from "../lib/connection.ts";
-import { isReaderView, saveableUrl, usableFaviconUrl } from "../lib/page-url.ts";
+import { saveableUrl } from "../lib/page-url.ts";
+import { readPage } from "../lib/read-page.ts";
 import { rememberSaved } from "../lib/saved-cache.ts";
-import { extractPageDetails } from "../page/extract-details.ts";
 
 function element<T extends HTMLElement = HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -61,22 +62,6 @@ async function openAppLink(): Promise<View["openApp"]> {
   return account ? { name: account.serverName, url: account.appUrl } : undefined;
 }
 
-/** Reads the page's details, or sends the URL alone if the page can't be read. */
-async function readPage(tab: browser.tabs.Tab): Promise<PageDetails> {
-  let details: PageDetails = {};
-  if (tab.id !== undefined && !isReaderView(tab.url)) {
-    try {
-      const [result] = await ext.scripting.executeScript({ target: { tabId: tab.id }, func: extractPageDetails });
-      details = (result?.result as PageDetails | undefined) ?? {};
-    } catch {
-      // Pages such as addons.mozilla.org and PDFs can't run scripts.
-    }
-  }
-  const favicon = usableFaviconUrl(tab.favIconUrl);
-  if (!details.favicon_url && favicon) details.favicon_url = favicon;
-  return details;
-}
-
 function showBookmark(bookmark: Bookmark, page: PageDetails): View["bookmark"] {
   return { title: bookmark.title ?? page.title ?? bookmark.url, site: bookmark.domain };
 }
@@ -125,10 +110,6 @@ async function save(tab: browser.tabs.Tab, url: string): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  ui.connect.onclick = async () => {
-    await ext.runtime.openOptionsPage();
-    window.close();
-  };
   ui.openApp.onclick = async (event) => {
     event.preventDefault();
     await ext.tabs.create({ url: ui.openApp.href });
@@ -136,6 +117,12 @@ async function main(): Promise<void> {
   };
 
   const [tab] = await ext.tabs.query({ active: true, currentWindow: true });
+  // Connect signs in from a tab, which, unlike this popup, stays open while
+  // the sign-in window is up. That tab then saves this page and comes back to it.
+  ui.connect.onclick = async () => {
+    await ext.tabs.create({ url: connectPageUrl({ saveTabId: tab?.id }) });
+    window.close();
+  };
   const url = saveableUrl(tab?.url);
   if (!tab || !url) {
     render({ status: "This page can't be saved", message: { text: "Only web pages (http and https) can be saved." } });

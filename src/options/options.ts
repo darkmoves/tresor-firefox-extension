@@ -81,7 +81,7 @@ ui.connect.addEventListener("click", () => {
         showMessage(`${NAME} needs permission to reach ${HOST} to connect.`, true);
         return;
       }
-      showMessage(`Sign in and approve ${NAME} in the window that opened…`);
+      showMessage(`Sign in to ${HOST} in the window that opened…`);
       await connect(SERVER);
       await finishConnecting();
     } catch (error) {
